@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% block title %}プロフィール{% endblock %}
+{% macro skill(s) %}<tr><td><input name="skill_name" value="{{ s.name }}" aria-label="スキル名"></td><td><select name="skill_exp" aria-label="経験区分">{% for l in levels %}<option {% if s.experience == l %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></td><td><input name="skill_words" value="{{ s.keywords }}" aria-label="照合する語"></td></tr>{% endmacro %}
+{% macro folio(x) %}<tr><td><input name="pf_title" value="{{ x.title }}" aria-label="名前"></td><td><input name="pf_url" type="url" value="{{ x.url }}" placeholder="https://" aria-label="URL"></td><td><input name="pf_words" value="{{ x.keywords }}" aria-label="合う案件の語"></td></tr>{% endmacro %}
+{% block main %}
+<h1>プロフィール</h1>
+<p>応募文は、ここに書かれた事実だけを使って作ります。事実でないことは書かないでください。</p>
+<form method="post" class="stack">
+<label class="check"><input type="checkbox" name="side_job_ok" value="1" {% if p.side_job_ok %}checked{% endif %}> 勤務先の副業規定を確認した</label>
+<div class="fields">
+<label>応募文で名乗る名前<input name="display_name" value="{{ p.display_name }}"></label>
+<label>週に使える時間<input type="number" step="0.5" min="0" name="weekly_hours" value="{{ p.weekly_hours or '' }}" placeholder="未設定"></label>
+<label>最低希望時給（円・手取り）<input type="number" min="0" name="min_hourly" value="{{ p.min_hourly or '' }}" placeholder="未設定"></label>
+<label>稼働時間帯の説明<input name="available_note" value="{{ p.available_note }}" placeholder="例: 平日夜と土曜午前"></label></div>
+<h2>スキル</h2>
+<p class="muted">応募文に経験として書くのは「実務経験あり」と「個人活動で経験あり」だけです。照合する語はカンマで区切ります。名前を空にすると削除されます。</p>
+<div class="wide"><table class="edit"><thead><tr><th>スキル</th><th>経験区分</th><th>照合する語</th></tr></thead><tbody>{% for s in p.skills %}{{ skill(s) }}{% endfor %}{% for _ in range(2) %}{{ skill({"name": "", "keywords": "", "experience": "未確認"}) }}{% endfor %}</tbody></table></div>
+<h2>経験・資格・実績</h2>
+<p class="muted">1行に1つ書きます。勤務先や製品が特定できる情報は書かないでください。</p>
+<div class="fields two">{% for k, l in [("experiences", "本業などでの経験"), ("strengths", "強み（「〜する」の形）"), ("certifications", "資格"), ("achievements", "受注・制作の実績（事実のみ）")] %}<label>{{ l }}<textarea name="{{ k }}" rows="7">{{ p[k]|join("\n") }}</textarea></label>{% endfor %}</div>
+<h2>ポートフォリオ</h2>
+<div class="wide"><table class="edit"><thead><tr><th>名前</th><th>URL</th><th>合う案件の語</th></tr></thead><tbody>{% for x in p.portfolios %}{{ folio(x) }}{% endfor %}{% for _ in range(3) %}{{ folio({"title": "", "url": "", "keywords": ""}) }}{% endfor %}</tbody></table></div>
+<p class="actions"><button class="btn">保存する</button></p>
+</form>{% endblock %}

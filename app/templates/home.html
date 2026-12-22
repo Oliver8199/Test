@@ -1,0 +1,43 @@
+{% extends "base.html" %}{% import "_macros.html" as m with context %}
+{% block title %}今日やること{% endblock %}
+{% block main %}
+{% if sample and jobs %}<p class="flash warn">いま表示しているのはサンプルデータです。実在の案件ではありません。実際の案件を1件取り込むと、自動で実データの表示に切り替わります。</p>{% endif %}
+<section class="lead">
+  <div class="grow">
+  {% if not jobs %}
+    <h1>最初の案件を取り込みましょう</h1>
+    <p>募集ページを開いて文章をコピーし、ここに貼り付けると、応募する価値があるかを評価します。</p>
+    <p class="actions"><a class="btn" href="/find">案件を探す</a><a class="btn second" href="/import">貼り付けて取り込む</a></p>
+  {% elif today %}
+    <h1>今日は、この{{ today|length }}件から応募を進めましょう</h1>
+    <p class="actions"><button class="btn" id="bulk-today" data-ids="{{ today|rejectattr('draft')|map(attribute='id')|join(',') }}" type="button">応募文をまとめて作る</button>
+    <a class="btn second" href="/find">ほかの案件を探す</a></p>
+  {% else %}
+    <h1>応募できる推奨案件がありません</h1>
+    <p>新しい案件を取り込むか、一覧から条件の合うものを選んでください。</p>
+    <p class="actions"><a class="btn" href="/find">案件を探す</a><a class="btn second" href="/jobs">一覧を見る</a></p>
+  {% endif %}
+  <div id="progress" hidden><progress></progress><p role="status"></p></div>
+  </div>
+  <div class="goal">
+    <p><b>{{ stats.applied }}</b> / {{ stats.goal }}件 応募</p>
+    <progress max="{{ stats.goal }}" value="{{ stats.applied }}">{{ stats.percent }}%</progress>
+    <p class="muted">{{ pace or "期間は設定で決められます。" }}</p>
+  </div>
+</section>
+{% if today %}<ul class="jobs">{% for j in today %}{{ m.row(j) }}{% endfor %}</ul>{% endif %}
+<div class="cols">
+  {% if soon %}<section><h2>期限が3日以内</h2><ul class="jobs">{% for j in soon %}{{ m.row(j) }}{% endfor %}</ul></section>{% endif %}
+  {% if waiting %}<section><h2>応募文の確認待ち</h2><ul class="jobs">{% for j in waiting %}{{ m.row(j) }}{% endfor %}</ul></section>{% endif %}
+  {% if steps %}<section><h2>応募の前に整えておくこと</h2><ol class="steps">{% for s in steps %}<li><b>{{ s.title }}</b>{% if s.why %}<br><span class="muted">{{ s.why }}</span>{% endif %}</li>{% endfor %}</ol><p><a href="/profile">プロフィールを開く</a></p></section>{% endif %}
+</div>
+{% if not sample %}
+<section><h2>これまでの結果</h2>
+<dl class="nums">
+  {% for k, v in [("取り込み", stats.found), ("応募推奨", stats.recommended), ("応募文", stats.drafted), ("返信", stats.replied), ("商談中", stats.talking), ("受注", stats.won)] %}<div><dt>{{ k }}</dt><dd>{{ v }}</dd></div>{% endfor %}
+  <div><dt>売上</dt><dd>{{ "{:,}".format(stats.sales) }}円</dd></div>
+</dl>
+{% if stats.applied %}<p class="muted">返信率 {{ "{:.0%}".format(stats.reply_rate) }}、受注率 {{ "{:.0%}".format(stats.win_rate) }}{% if stats.applied < 10 %}（応募が10件未満のため参考値）{% endif %}</p>{% endif %}
+</section>{% endif %}
+<form method="post" action="/samples/{{ 'clear' if has_samples else 'load' }}"><button class="quiet">{{ "サンプルデータを削除" if has_samples else "サンプルデータで試す" }}</button></form>
+{% endblock %}

@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block title %}取り込み結果{% endblock %}
+{% block main %}
+<h1>{{ results|length }}件を取り込みました{% if errors %}（{{ errors|length }}件は失敗）{% endif %}</h1>
+{% if errors %}<ul class="flash error">{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+<ul class="plain">{% for r in results %}<li><span class="tag {{ 'warn' if r.how == 'similar' }}">{{ {"new": "新規", "updated": "更新（重複）", "similar": "類似あり"}[r.how] }}</span> <a href="/jobs/{{ r.id }}">{{ r.title }}</a></li>{% endfor %}</ul>
+<p class="actions"><a class="btn" href="/jobs">一覧で評価を見る</a><a class="btn second" href="/import">続けて取り込む</a></p>
+{% endblock %}

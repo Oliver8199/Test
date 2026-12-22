@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block title %}案件を探す{% endblock %}
+{% block main %}
+<h1>案件を探す</h1>
+<p>検索結果を新しいタブで開きます。気になる案件のページで全体を選択（Ctrl+A）してコピー（Ctrl+C）し、<a href="/import">取り込む</a>に貼り付けてください。</p>
+<div class="wide"><table>
+<thead><tr><th>検索語</th>{% for s in services.ALL if s.search %}<th>{{ s.name }}</th>{% endfor %}</tr></thead>
+<tbody>{% for k in keywords %}<tr><th scope="row">{{ k }}</th>{% for s in services.ALL if s.search %}<td><a href="{{ s.search_url(k) }}" target="_blank" rel="noopener noreferrer">開く</a></td>{% endfor %}</tr>{% endfor %}</tbody>
+</table></div>
+<p><a href="/settings">検索語を変更する</a></p>
+<h2>サービスごとの入口と取得方法</h2>
+<ul class="plain">{% for s in services.ALL %}<li><a href="{{ s.home }}" target="_blank" rel="noopener noreferrer">{{ s.name }}</a>（{{ s.kind }}）<br><span class="muted">手数料: {{ s.fee_note }}。{{ s.policy }}。</span></li>{% endfor %}</ul>
+{% endblock %}

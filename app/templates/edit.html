@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% block title %}案件の内容{% endblock %}
+{% macro f(name, label, type="text", hint="") %}<label>{{ label }}<input type="{{ type }}" name="{{ name }}" value="{{ job[name] if job[name] is not none else '' }}" {% if type == 'number' %}step="any" min="0"{% endif %} placeholder="{{ hint or '不明' }}"></label>{% endmacro %}
+{% block main %}
+<h1>{{ "案件の内容を直す" if job_id else "読み取った内容を確認" }}</h1>
+{% if same %}<p class="flash warn">この案件は取り込み済みです（<a href="/jobs/{{ same.id }}">{{ same.title }}</a>、{{ same.status }}）。保存すると内容だけを更新します。</p>{% endif %}
+<p class="muted">募集ページに書かれている事実だけを入れてください。空欄は「不明」として扱います。</p>
+<form method="post" action="{{ action }}" class="stack">
+  {{ f("title", "案件名", hint="必須") }}
+  {{ f("url", "案件URL", "url", "https://") }}
+  <div class="fields">
+    <label>サービス<select name="service">{% for s in services.ALL + [services.OTHER] %}<option value="{{ s.key }}" {% if job.service == s.key %}selected{% endif %}>{{ s.name }}</option>{% endfor %}</select></label>
+    {{ f("external_id", "案件ID") }}
+    <label>報酬形態<select name="reward_type"><option value="">不明</option>{% for t in ["固定", "時間単価", "文字単価", "件数単価", "月額"] %}<option {% if job.reward_type == t %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></label>
+    {{ f("reward_min", "報酬の下限（円）", "number") }}
+    {{ f("reward_max", "報酬の上限（円）", "number") }}
+    {{ f("stated_hours", "記載された作業時間", "number") }}
+    {{ f("applicants", "応募者数", "number") }}
+    {{ f("openings", "募集人数", "number") }}
+    {{ f("posted_at", "募集開始日", "date") }}
+    {{ f("deadline", "募集期限", "date") }}
+    {{ f("client_rating", "発注者の評価（5点満点）", "number") }}
+    {{ f("client_history", "発注者の過去実績") }}
+    <label>リモート<select name="remote">{% for v in ["", "可", "不可"] %}<option value="{{ v }}" {% if (job.remote or "") == v %}selected{% endif %}>{{ v or "不明" }}</option>{% endfor %}</select></label>
+    <label>継続の記載<select name="continuous">{% for v in ["", "あり", "なし"] %}<option value="{{ v }}" {% if (job.continuous or "") == v %}selected{% endif %}>{{ v or "不明" }}</option>{% endfor %}</select></label>
+  </div>
+  {{ f("skills", "必要スキル") }}
+  <label>募集内容<textarea name="body" rows="14">{{ job.body or "" }}</textarea></label>
+  <label class="check"><input type="checkbox" name="closed" value="1" {% if job.closed and job.closed != "0" %}checked{% endif %}> 募集は終了している</label>
+  <p class="actions"><button class="btn">保存して評価する</button></p>
+</form>
+{% endblock %}

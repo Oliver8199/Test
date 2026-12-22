@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% block title %}設定{% endblock %}
+{% block main %}
+<h1>設定</h1>
+<form method="post" class="stack">
+<h2>応募目標</h2><div class="fields"><label>件数<input type="number" min="1" name="goal_count" value="{{ s.goal_count }}"></label><label>開始日<input type="date" name="goal_start" value="{{ s.goal_start }}"></label><label>終了日<input type="date" name="goal_end" value="{{ s.goal_end }}"></label></div>
+<h2>評価の配点（合計100点）</h2><div class="fields">{% for k, l in labels.items() %}<label>{{ l }}<input type="number" min="0" max="100" name="w_{{ k }}" value="{{ s.weights[k] }}" class="weight"></label>{% endfor %}</div><p id="total" class="muted" role="status"></p>
+<h2>評価ランクの境目</h2><div class="fields">{% for r in "SAB" %}<label>{{ r }}（点以上）<input type="number" min="1" max="100" name="r_{{ r }}" value="{{ s.ranks[r] }}"></label>{% endfor %}</div>
+<h2>応募文の作り方</h2>
+<label class="check"><input type="radio" name="draft_engine" value="template" {% if s.draft_engine == "template" %}checked{% endif %}> ルール方式（通信なし）</label>
+<label class="check"><input type="radio" name="draft_engine" value="claude_cli" {% if s.draft_engine == "claude_cli" %}checked{% endif %}> このパソコンのClaude Codeを使う{% if not ai_ready %}（claudeコマンドが見つかりません）{% endif %}</label>
+<p class="muted">Claude Codeを使うと、募集文とプロフィールの経験・スキルがAnthropicに送られ、契約中プランの利用枠を消費します。名前は送りません。一括作成のときは、ここで選んだ方式を使います。</p>
+<div class="fields"><label>Claudeのモデル<select name="claude_model">{% for m in models %}<option value="{{ m }}" {% if s.claude_model == m %}selected{% endif %}>{{ m or "Claude Codeの既定" }}</option>{% endfor %}</select></label></div>
+<h2>検索語（1行に1つ）</h2><label class="sr" for="kw">検索語</label><textarea id="kw" name="keywords" rows="12">{{ s.keywords|join("\n") }}</textarea>
+<p class="actions"><button class="btn">保存する</button></p>
+</form>{% endblock %}

@@ -1,0 +1,74 @@
+{% extends "base.html" %}{% block title %}{{ job.title }}{% endblock %}
+{% macro v(x, unit="") %}{% if x is none or x == "" %}<span class="muted">不明</span>{% else %}{{ x }}{{ unit }}{% endif %}{% endmacro %}
+{% block main %}
+<div class="head">
+  <span class="rank big r{{ a.rank }}">{{ a.rank }}<small>{{ a.score }}</small></span>
+  <div class="grow"><h1>{{ job.title }}</h1>
+  <p class="meta">{% if job.is_sample %}<span class="tag sample">サンプル</span>{% endif %}{{ services.get(job.service).name }}<span>{{ a.category }}</span><span>{{ job.status }}</span>{% if closed %}<span class="tag bad">募集終了</span>{% endif %}<span>評価の確信度 {{ a.confidence }}%</span></p></div>
+  <p class="actions">{% if job.url %}<a class="btn second" href="{{ job.url }}" target="_blank" rel="noopener noreferrer">案件ページを開く</a>{% endif %}<a class="btn second" href="/jobs/{{ job.id }}/edit">内容を直す</a></p>
+</div>
+{% if similar %}<p class="flash warn">よく似た案件があります: <a href="/jobs/{{ similar.id }}">{{ similar.title }}</a>（{{ similar.status }}）</p>{% endif %}
+{% if a.risks %}<section class="risks {{ 'severe' if a.severe }}"><h2>{{ "重大なリスクがあるため、応募推奨から外しています" if a.severe else "応募前に確認したいこと" }}</h2>
+<ul>{% for r in a.risks %}<li>{% if r.severe %}<b>重大</b> {% endif %}{{ r.message }}<br><q>{{ r.evidence }}</q></li>{% endfor %}</ul></section>{% endif %}
+
+<section id="draft"><h2>応募文の下書き</h2>
+{% if draft %}
+  {% if draft.extra.notice %}<p class="flash warn">{{ draft.extra.notice }}</p>{% endif %}
+  {% if draft.issues %}<div class="flash error"><b>登録内容で裏付けられない表現があります。</b>事実か確認し、事実ならプロフィールに登録してください。<ul>{% for i in draft.issues %}<li>{{ i }}</li>{% endfor %}</ul></div>{% endif %}
+  <div class="split">
+  <form method="post" action="/jobs/{{ job.id }}/draft/save" class="stack">
+    <label class="sr" for="body">応募文</label>
+    <textarea id="body" name="body" rows="24">{{ draft.body }}</textarea>
+    <p class="muted" id="left" role="status"></p>
+    <p class="actions"><button class="btn" id="copy" type="button">応募文をコピー</button><button class="btn second">編集を保存</button></p>
+  </form>
+  <div>
+    <h3>あなたへの確認事項</h3><ul>{% for c in draft.extra.confirm %}<li>{{ c }}</li>{% endfor %}</ul>
+    <h3>応募フォームの入力項目</h3><dl class="form">{% for f in draft.extra.form %}<dt>{{ f.label }}</dt><dd>{{ f.value }}{% if f.hint %}<br><span class="muted">{{ f.hint }}</span>{% endif %}</dd>{% endfor %}</dl>
+    <h3>添付するポートフォリオ</h3>{% if draft.extra.portfolio %}<ul>{% for p in draft.extra.portfolio %}<li>{{ p.title }} {{ p.url }}</li>{% endfor %}</ul>{% else %}<p>{{ draft.extra.portfolio_note }}</p>{% endif %}
+    <h3>応募前チェック</h3>{% for c in draft.extra.checklist %}<label class="check"><input type="checkbox"> {{ c }}</label>{% endfor %}
+    {% if job.url %}<p><a href="{{ job.url }}" target="_blank" rel="noopener noreferrer">案件ページを開いて応募する</a><br><span class="muted">送信はご自身で行ってください。このアプリは送信しません。</span></p>{% endif %}
+  </div></div>
+{% endif %}
+{% if not job.applied_at %}
+<p class="actions">
+  {% if ai_ready %}<button class="btn {{ 'second' if draft }} make" type="button" data-url="/jobs/{{ job.id }}/draft?engine=claude_cli">{{ "Claude Codeで作り直す" if draft else "Claude Codeで作る" }}</button>{% endif %}
+  <button class="btn {{ 'second' if draft or ai_ready }} make" type="button" data-url="/jobs/{{ job.id }}/draft?engine=template">{{ "ルール方式で作り直す" if draft else "ルール方式で作る" }}</button>
+  <button class="quiet" id="prompt" type="button" data-url="/jobs/{{ job.id }}/prompt">AIチャット用の依頼文をコピー</button></p>
+<div id="progress" hidden><progress></progress><p role="status"></p></div>
+{% endif %}
+{% if not draft %}<details><summary>自分で書いた文章や、AIチャットの返答を貼り付ける</summary><form method="post" action="/jobs/{{ job.id }}/draft/save" class="stack"><textarea name="body" rows="8" aria-label="応募文"></textarea><p class="actions"><button class="btn second">下書きとして保存</button></p></form></details>{% endif %}
+{% if versions %}<details><summary>以前の下書き（{{ versions|length }}件）</summary>{% for x in versions %}<p class="muted">{{ x.saved_at }}</p><pre>{{ x.body }}</pre>{% endfor %}</details>{% endif %}
+</section>
+
+<div class="cols">
+<section><h2>評価の内訳 <span class="tag">推定</span></h2>
+<table class="score">{% for i in a["items"] %}<tr><th scope="row">{{ i.label }}</th><td class="pt">{{ "%g"|format(i.points) }} / {{ i.max }}</td><td class="muted">{{ i.why }}</td></tr>{% endfor %}</table>
+{% if a.unknown %}<p class="muted">不明で確信度を下げた項目: {{ a.unknown|join("、") }}</p>{% endif %}
+<p class="muted">「受注のしやすさ」は応募状況などによる相対的な目安で、受注確率ではありません。</p>
+{% if a.appeal %}<h3>アピールできる点</h3><ul>{% for x in a.appeal %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
+{% if a.gaps %}<h3>不足の可能性</h3><ul>{% for x in a.gaps %}<li>{{ x.name }}（{{ "必須" if x.required else "歓迎" }}）</li>{% endfor %}</ul>{% endif %}
+<h3>想定される作業</h3><ol>{% for x in a.work %}<li>{{ x }}</li>{% endfor %}</ol>
+<h3>準備</h3><ul>{% for x in a.prep %}<li>{{ x }}</li>{% endfor %}</ul>
+</section>
+<section><h2>募集情報 <span class="tag fact">取得した事実</span></h2>
+<dl class="facts">
+<dt>報酬</dt><dd>{{ money(job) }}</dd><dt>記載された作業時間</dt><dd>{{ v(job.stated_hours, "時間") }}</dd>
+<dt>応募者数 / 募集人数</dt><dd>{{ v(job.applicants, "人") }} / {{ v(job.openings, "人") }}</dd><dt>募集期間</dt><dd>{{ v(job.posted_at) }} 〜 {{ v(job.deadline) }}</dd>
+<dt>発注者</dt><dd>評価 {{ v(job.client_rating) }}、実績 {{ v(job.client_history) }}</dd><dt>必要スキル</dt><dd>{{ v(job.skills) }}</dd>
+<dt>リモート / 継続</dt><dd>{{ v(job.remote) }} / {{ v(job.continuous) }}</dd><dt>案件ID</dt><dd>{{ v(job.external_id) }}</dd><dt>情報取得日時</dt><dd>{{ job.fetched_at }}</dd></dl>
+<details open><summary>募集内容</summary><div class="body">{{ job.body }}</div></details></section>
+</div>
+
+<section id="status"><h2>進捗の記録</h2>
+<div class="cols">
+<form method="post" action="/jobs/{{ job.id }}/status" class="inline"><label>ステータス<select name="status">{% for s in statuses %}<option {% if s == (request.args.conflict or job.status) %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></label>
+{% if request.args.conflict %}<label class="check"><input type="checkbox" name="force" value="1"> 別案件として記録</label>{% endif %}<button class="btn second">更新</button></form>
+<form method="post" action="/jobs/{{ job.id }}/record" class="stack"><div class="fields">
+<label>自分で見積もった作業時間<input type="number" step="any" min="0" name="user_hours" value="{{ job.user_hours or '' }}"></label>
+<label>契約金額（円）<input type="number" min="0" name="contract_amount" value="{{ job.contract_amount if job.contract_amount is not none else '' }}"></label></div>
+<label>メモ<textarea name="memo" rows="3">{{ job.memo }}</textarea></label><p class="actions"><button class="btn second">記録を保存</button></p></form></div>
+{% if history %}<ul class="plain">{% for h in history %}<li class="muted">{{ h.at }}　{{ h.old }} → {{ h.new }}</li>{% endfor %}</ul>{% endif %}
+{% if not job.applied_at %}<form method="post" action="/jobs/{{ job.id }}/delete" data-confirm="この案件と下書きを削除します。元に戻せません。"><button class="quiet">この案件を削除</button></form>{% endif %}
+</section>
+{% endblock %}

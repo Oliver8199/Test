@@ -1,0 +1,13 @@
+{% macro rank(j) %}<span class="rank r{{ j.rank }}" title="総合評価 {{ j.score }}点（推定）">{{ j.rank }}<small>{{ j.score }}</small></span>{% endmacro %}
+{% macro left(j) %}{% if j.is_closed %}<span class="muted">募集終了</span>{% elif j.days_left is none %}<span class="muted">期限不明</span>{% elif j.days_left == 0 %}<b class="hot">今日まで</b>{% elif j.days_left <= 3 %}<b class="hot">あと{{ j.days_left }}日</b>{% else %}あと{{ j.days_left }}日{% endif %}{% endmacro %}
+{% macro row(j) %}
+<li class="job">
+  {{ rank(j) }}
+  <div class="grow">
+    <a class="name" href="/jobs/{{ j.id }}">{{ j.title }}</a>
+    <p class="meta">{% if j.is_sample %}<span class="tag sample">サンプル</span>{% endif %}{{ services.get(j.service).name }}<span>{{ money(j) }}</span>
+      <span>{{ left(j) }}</span>{% if j.draft %}<span class="tag">下書きあり</span>{% endif %}
+      {% if j.severe %}<span class="tag bad">重大リスク</span>{% elif j.a.risks %}<span class="tag warn">注意 {{ j.a.risks|length }}</span>{% endif %}</p>
+  </div>
+</li>
+{% endmacro %}

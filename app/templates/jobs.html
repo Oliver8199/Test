@@ -1,0 +1,28 @@
+{% extends "base.html" %}{% import "_macros.html" as m with context %}
+{% block title %}案件一覧{% endblock %}
+{% block main %}
+<h1>案件一覧</h1>
+{% if sample and jobs %}<p class="flash warn">サンプルデータを表示しています。</p>{% endif %}
+<form class="filters" method="get" id="filters">
+  <label>表示<select name="show">{% for v, l in [("open", "募集中・未応募"), ("recommended", "応募推奨"), ("applied", "応募済み"), ("all", "すべて")] %}<option value="{{ v }}" {% if show == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+  <label>サービス<select name="service"><option value="">すべて</option>{% for s in services.ALL %}<option value="{{ s.key }}" {% if args.service == s.key %}selected{% endif %}>{{ s.name }}</option>{% endfor %}</select></label>
+  <label>ジャンル<select name="category"><option value="">すべて</option>{% for c in cats %}<option {% if args.category == c %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
+  <label>並べ替え<select name="sort">{% for v, l in [("score", "評価順"), ("deadline", "締切順"), ("reward", "手取り報酬順"), ("hourly", "手取り時給順"), ("new", "取り込み順")] %}<option value="{{ v }}" {% if args.sort == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+  <label>語句<input type="search" name="q" value="{{ args.q or '' }}"></label>
+  <button class="btn second">絞り込む</button>
+</form>
+{% if jobs %}
+<div class="bulk"><label class="check"><input type="checkbox" id="all"> すべて選ぶ</label><button class="btn" id="bulk" type="button" disabled>選んだ案件の応募文を作る</button>
+<div id="progress" hidden><progress></progress><p role="status"></p></div></div>
+<div class="wide"><table class="list">
+<thead><tr><th><span class="sr">選択</span></th><th>評価</th><th>案件</th><th>報酬</th><th>作業時間<small>（推定含む）</small></th><th>応募/募集</th><th>期限</th><th>ステータス</th></tr></thead>
+<tbody>{% for j in jobs %}<tr>
+  <td><input type="checkbox" class="pick" value="{{ j.id }}" aria-label="{{ j.title }}を選ぶ" {% if j.applied_at %}disabled{% endif %}></td>
+  <td>{{ m.rank(j) }}</td>
+  <td class="t"><a class="name" href="/jobs/{{ j.id }}">{{ j.title }}</a><p class="meta">{% if j.is_sample %}<span class="tag sample">サンプル</span>{% endif %}{{ services.get(j.service).name }}<span>{{ j.a.category }}</span>{% if j.similar_to %}<span class="tag warn">類似あり</span>{% endif %}{% if j.severe %}<span class="tag bad">重大リスク</span>{% elif j.a.risks %}<span class="tag warn">注意 {{ j.a.risks|length }}</span>{% endif %}</p></td>
+  <td>{{ money(j) }}</td>
+  <td>{% if j.a.estimate.hours %}{{ "%g"|format(j.a.estimate.hours) }}時間{% else %}不明{% endif %}</td>
+  <td>{{ j.applicants if j.applicants is not none else "不明" }} / {{ j.openings if j.openings is not none else "不明" }}</td>
+  <td>{{ m.left(j) }}</td><td>{{ j.status }}</td></tr>{% endfor %}</tbody></table></div>
+{% else %}<p>条件に合う案件はありません。表示を「すべて」にするか、<a href="/import">案件を取り込んで</a>ください。</p>{% endif %}
+{% endblock %}

@@ -1,0 +1,8 @@
+# 個人の営業データ・プロフィールは絶対にコミットしない
+data/*
+!data/.gitkeep
+exports/
+.venv/
+__pycache__/
+.pytest_cache/
+.env

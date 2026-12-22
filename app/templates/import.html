@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% block title %}取り込む{% endblock %}
+{% block main %}
+<h1>案件を取り込む</h1>
+<form method="post" enctype="multipart/form-data" class="stack">
+  <label>案件ページのURL<input type="url" name="url" value="{{ url }}" placeholder="https://"></label>
+  <label>案件ページの文章<textarea name="text" rows="14" autofocus>{{ text }}</textarea></label>
+  <p class="muted">ページ全体を貼り付けて構いません。複数件をまとめるときは、案件の間に「=====」だけの行を入れ、それぞれの1行目にURLを書きます。</p>
+  <p class="actions"><button class="btn">内容を読み取る</button></p>
+</form>
+<h2>ファイルから取り込む</h2>
+<form method="post" enctype="multipart/form-data" class="stack">
+  <label>保存したページ（.html）、.txt、.csv<input type="file" name="files" multiple accept=".html,.htm,.txt,.csv" required></label>
+  <p class="actions"><button class="btn second">ファイルを取り込む</button><a href="/import/template.csv">CSVのひな形</a></p>
+</form>
+{% endblock %}
